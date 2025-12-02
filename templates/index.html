@@ -1,0 +1,324 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Custom Python Chatbot (WebSocket)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      body {
+        background: #0f172a;
+        color: #e5e7eb;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        padding: 16px;
+      }
+
+      .chat-wrapper {
+        width: 100%;
+        max-width: 900px;
+        display: grid;
+        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr);
+        gap: 16px;
+      }
+
+      @media (max-width: 768px) {
+        .chat-wrapper {
+          grid-template-columns: 1fr;
+          height: 100%;
+        }
+      }
+
+      .chat-container {
+        height: 80vh;
+        background: #020617;
+        border-radius: 16px;
+        border: 1px solid #1f2937;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .chat-header {
+        padding: 12px 16px;
+        background: #020617;
+        border-bottom: 1px solid #1f2937;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .chat-header h1 {
+        font-size: 16px;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #0f766e;
+        color: white;
+      }
+
+      .chat-messages {
+        flex: 1;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .message {
+        max-width: 80%;
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .message.user {
+        align-self: flex-end;
+        background: #1d4ed8;
+        color: white;
+        border-bottom-right-radius: 2px;
+      }
+
+      .message.bot {
+        align-self: flex-start;
+        background: #111827;
+        border-bottom-left-radius: 2px;
+      }
+
+      .chat-input-area {
+        border-top: 1px solid #1f2937;
+        padding: 8px;
+        display: flex;
+        gap: 8px;
+        background: #020617;
+      }
+
+      #messageInput {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 999px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        outline: none;
+        font-size: 14px;
+      }
+
+      #messageInput:focus {
+        border-color: #3b82f6;
+      }
+
+      #sendBtn {
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: none;
+        background: #3b82f6;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      #sendBtn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      .system-hint {
+        font-size: 11px;
+        text-align: center;
+        color: #9ca3af;
+        padding: 4px 0 8px;
+      }
+
+      /* Sidebar: user login / info */
+      .side-panel {
+        height: 80vh;
+        background: #020617;
+        border-radius: 16px;
+        border: 1px solid #1f2937;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .panel-section {
+        background: #020617;
+        border-radius: 12px;
+        border: 1px solid #1f2937;
+        padding: 12px;
+      }
+
+      .panel-section h2 {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+
+      .status-text {
+        font-size: 13px;
+        color: #e5e7eb;
+      }
+
+      .form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .form-row input {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 13px;
+      }
+
+      .form-row input:focus {
+        border-color: #3b82f6;
+        outline: none;
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .btn {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: none;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: #3b82f6;
+        color: white;
+      }
+
+      .btn-secondary {
+        background: #4b5563;
+        color: white;
+      }
+
+      .error-text {
+        font-size: 12px;
+        color: #f87171;
+        margin-top: 4px;
+      }
+
+      .note {
+        font-size: 11px;
+        color: #9ca3af;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-wrapper">
+      <!-- MAIN CHAT -->
+      <div class="chat-container">
+        <div class="chat-header">
+          <h1>Custom Python Chatbot</h1>
+          <span class="badge">WebSocket • Local NLP model</span>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="message bot">
+            Hi 👋 I'm a custom chatbot using WebSockets and a custom NLP model.
+            <br />
+            You can chat in:
+            <br />
+            • <strong>Guest mode</strong> (no login, anonymous) <br />
+            • <strong>Logged-in user mode</strong> (use "guest / guest123" on
+            the right to personalize me)
+          </div>
+        </div>
+
+        <div class="system-hint">
+          Messages are sent over WebSocket for real-time experience.
+        </div>
+
+        <div class="chat-input-area">
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="Type a message and press Enter..."
+          />
+          <button id="sendBtn">Send</button>
+        </div>
+      </div>
+
+      <!-- SIDE PANEL: USER LOGIN / STATUS -->
+      <div class="side-panel">
+        <div class="panel-section">
+          <h2>User Mode</h2>
+          <p id="userStatus" class="status-text">Guest mode (no login)</p>
+          <p class="note">
+            In guest mode, each browser tab is treated as a separate user.
+          </p>
+        </div>
+
+        <div class="panel-section">
+          <h2>Login for Personalized Chat</h2>
+          <p class="note">
+            Demo user: <strong>guest / guest123</strong> (role: user)
+          </p>
+          <div class="form-row">
+            <input id="loginUsername" placeholder="Username" />
+            <input
+              id="loginPassword"
+              type="password"
+              placeholder="Password"
+            />
+          </div>
+          <div class="form-actions">
+            <button id="loginBtn" class="btn btn-primary">Login</button>
+            <button id="logoutBtn" class="btn btn-secondary" style="display: none;">
+              Logout
+            </button>
+          </div>
+          <p id="loginError" class="error-text"></p>
+        </div>
+
+        <div class="panel-section">
+          <h2>How it works</h2>
+          <p class="note">
+            • In guest mode, I identify you by your WebSocket connection.
+            <br />
+            • When logged in as a user, I associate your messages with your
+            username internally, so I can remember details across a session.
+            <br />
+            • Admins and trainers have a separate dashboard at
+            <code>/admin</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Socket.IO client from CDN -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <!-- Your chat logic -->
+    <script src="/static/script.js"></script>
+  </body>
+</html>

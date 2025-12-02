@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin / Trainer Login</title>
+  <style>
+    body {
+      background: #0f172a;
+      font-family: Arial, sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .box {
+      padding: 24px;
+      width: 320px;
+      background: #1e293b;
+      border-radius: 12px;
+      text-align: center;
+    }
+    h3 {
+      margin-bottom: 16px;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+    }
+    input {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e5e7eb;
+    }
+    input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+    button {
+      background: #3b82f6;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+    }
+    .error {
+      color: #f87171;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .note {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 8px;
+    }
+    a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h3>Admin / Trainer Login</h3>
+
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+
+  <p class="error" id="loginError"></p>
+  <p class="note">
+    Normal user login happens from the main chat UI.
+    <br>
+    Back to chat? <a href="/">Chat</a>
+  </p>
+</div>
+
+<script>
+async function login() {
+  const user = document.getElementById("username").value;
+  const pass = document.getElementById("password").value;
+
+  const res = await fetch("/api/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ username: user, password: pass })
+  });
+
+  const data = await res.json();
+  if(data.error) {
+    document.getElementById("loginError").textContent = data.error;
+    return;
+  }
+
+  if(data.role === "admin" || data.role === "trainer") {
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("role", data.role);
+    window.location.href = "/admin/panel";
+  } else {
+    document.getElementById("loginError").textContent =
+      "You do not have admin or trainer access!";
+  }
+}
+</script>
+
+</body>
+</html>
